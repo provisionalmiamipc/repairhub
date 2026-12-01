@@ -403,14 +403,14 @@
                   *ngIf="canUseCameraCapture"
                   class="btn btn-sm btn-outline-primary"
                   type="button"
-                  [disabled]="totalImageCount >= maxImages || isOrderLockedForEditing() || isFormReadOnly()"
+                  [disabled]="isSaving() || totalImageCount >= maxImages || isOrderLockedForEditing() || isFormReadOnly()"
                   (click)="editCameraInput.click()">
                   <i class="bi bi-camera"></i> Take photo
                 </button>
                 <button
                   class="btn btn-sm btn-outline-secondary"
                   type="button"
-                  [disabled]="totalImageCount >= maxImages || isOrderLockedForEditing() || isFormReadOnly()"
+                  [disabled]="isSaving() || totalImageCount >= maxImages || isOrderLockedForEditing() || isFormReadOnly()"
                   (click)="editImageInput.click()">
                   <i class="bi bi-folder2-open"></i> Add from files
                 </button>
@@ -468,7 +468,7 @@
                       class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-1"
                       type="button"
                       title="Remove image"
-                      [disabled]="isOrderLockedForEditing() || isFormReadOnly()"
+                      [disabled]="isSaving() || isOrderLockedForEditing() || isFormReadOnly()"
                       (click)="markExistingImageForDeletion(image)">
                       <i class="bi bi-x"></i>
                     </button>
@@ -504,6 +504,7 @@
                       class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-1"
                       type="button"
                       title="Remove image"
+                      [disabled]="isSaving()"
                       (click)="removeSelectedImage(i)">
                       <i class="bi bi-x"></i>
                     </button>
@@ -1269,14 +1270,14 @@
                       *ngIf="canUseCameraCapture"
                       class="btn btn-sm btn-outline-primary"
                       type="button"
-                      [disabled]="totalImageCount >= maxImages || isFormReadOnly()"
+                      [disabled]="isSaving() || totalImageCount >= maxImages || isFormReadOnly()"
                       (click)="createCameraInput.click()">
                       <i class="bi bi-camera"></i> Take photo
                     </button>
                     <button
                       class="btn btn-sm btn-outline-secondary"
                       type="button"
-                      [disabled]="totalImageCount >= maxImages || isFormReadOnly()"
+                      [disabled]="isSaving() || totalImageCount >= maxImages || isFormReadOnly()"
                       (click)="createImageInput.click()">
                       <i class="bi bi-folder2-open"></i> Add from files
                     </button>
@@ -1334,6 +1335,7 @@
                           class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-1"
                           type="button"
                           title="Remove image"
+                          [disabled]="isSaving()"
                           (click)="removeSelectedImage(i)">
                           <i class="bi bi-x"></i>
                         </button>

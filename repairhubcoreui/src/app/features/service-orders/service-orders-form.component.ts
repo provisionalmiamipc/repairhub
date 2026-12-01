@@ -666,7 +666,6 @@ export class ServiceOrdersFormComponent {
   }
 
   private isAcceptedImage(file: File): boolean {
-    const maxInputBytes = 5 * 1024 * 1024;
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
     const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
     const fileType = (file.type ?? '').toLowerCase();
@@ -676,11 +675,6 @@ export class ServiceOrdersFormComponent {
 
     if (!hasAllowedType && !hasAllowedExtension) {
       this.toastService.error(`${file.name} is not a supported image type`);
-      return false;
-    }
-
-    if (file.size > maxInputBytes) {
-      this.toastService.error(`${file.name} exceeds the 5MB limit`);
       return false;
     }
 

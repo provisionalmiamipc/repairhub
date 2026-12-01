@@ -951,6 +951,8 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
   }
 
   onSubmit(): void {
+    if (this.isSaving()) return;
+
     if (this.serviceOrderForm.invalid) {
       this.markFormGroupTouched(this.serviceOrderForm);
       const invalidFields = this.getInvalidFieldLabels();
@@ -1055,7 +1057,9 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
           this.formState.update(s => ({
             ...s,
             isSaving: false,
-            error: err?.error?.message || 'Error saving order'
+            error: err?.name === 'TimeoutError'
+              ? 'The save request timed out. Check the orders list before trying again.'
+              : err?.error?.message || err?.message || 'Error saving order'
           }));
         }
       });
@@ -1134,7 +1138,7 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
   }
 
   isSignatureCaptureDisabled(): boolean {
-    return this.isOrderLockedForEditing() || this.isFormReadOnly();
+    return this.isSaving() || this.isOrderLockedForEditing() || this.isFormReadOnly();
   }
 
   startSignature(event: PointerEvent, canvas: HTMLCanvasElement): void {
@@ -1311,7 +1315,6 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
   }
 
   private isAcceptedImage(file: File): boolean {
-    const maxInputBytes = 5 * 1024 * 1024;
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
     const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
     const fileType = (file.type ?? '').toLowerCase();
@@ -1321,11 +1324,6 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
 
     if (!hasAllowedType && !hasAllowedExtension) {
       this.toastService.error(`${file.name} is not a supported image type`);
-      return false;
-    }
-
-    if (file.size > maxInputBytes) {
-      this.toastService.error(`${file.name} exceeds the 5MB limit`);
       return false;
     }
 

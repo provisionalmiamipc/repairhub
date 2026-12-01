@@ -4,6 +4,8 @@ import { ServiceOrdersService } from '../../shared/services/service-orders.servi
 import { ServiceOrders } from '../../shared/models/ServiceOrders';
 import { ServiceOrdersFormComponent } from './service-orders-form.component';
 import { CommonModule } from '@angular/common';
+import { ToastService } from '../../shared/services/toast.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-service-orders-edit-page',
@@ -20,11 +22,13 @@ import { CommonModule } from '@angular/common';
 export class ServiceOrdersEditPageComponent {
   serviceOrder: ServiceOrders | null = null;
   isNew = false;
+  private isSaving = false;
 
   constructor(
     private service: ServiceOrdersService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private toast: ToastService,
   ) {
     const id = this.route.snapshot.paramMap.get('id');
     if (id === 'new' || id === null) {
@@ -35,14 +39,19 @@ export class ServiceOrdersEditPageComponent {
   }
 
   onSave(payload: any) {
+    if (this.isSaving || (!this.isNew && !this.serviceOrder)) return;
+
     const data = payload?.data ?? payload;
     const images = payload?.images ?? [];
     const deleteImageIds = payload?.deleteImageIds ?? [];
+    const request = this.isNew
+      ? this.service.createWithImages(data, images)
+      : this.service.updateWithImages(this.serviceOrder!.id, data, images, deleteImageIds);
 
-    if (this.isNew) {
-      this.service.createWithImages(data, images).subscribe(() => this.router.navigate(['../'], { relativeTo: this.route }));
-    } else if (this.serviceOrder) {
-      this.service.updateWithImages(this.serviceOrder.id, data, images, deleteImageIds).subscribe(() => this.router.navigate(['../../'], { relativeTo: this.route }));
-    }
+    this.isSaving = true;
+    request.pipe(finalize(() => this.isSaving = false)).subscribe({
+      next: () => this.router.navigate([this.isNew ? '../' : '../../'], { relativeTo: this.route }),
+      error: err => this.toast.error(err?.error?.message || err?.message || 'Error saving order'),
+    });
   }
 }
