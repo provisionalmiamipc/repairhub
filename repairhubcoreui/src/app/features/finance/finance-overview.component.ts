@@ -9,6 +9,7 @@ import { InvoicesService } from '../../shared/services/invoices.service';
 @Component({
   standalone: true,
   imports: [CurrencyPipe, RouterLink],
+  styleUrl: './finance-overview.component.css',
   templateUrl: './finance-overview.component.html',
 })
 export class FinanceOverviewComponent {
@@ -17,17 +18,17 @@ export class FinanceOverviewComponent {
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
 
-  readonly sections: ReadonlyArray<{ name: string; route?: string; showReceivables?: boolean }> = [
-    { name: 'Facturación', route: '/invoices' },
-    { name: 'Ingresos por canal' },
-    { name: 'Gasto' },
-    { name: 'Cuentas por cobrar', showReceivables: true },
-    { name: 'Cuentas por pagar' },
-    { name: 'Nómina' },
-    { name: 'Inventario', route: '/items' },
-    { name: 'Ganancias y pérdidas' },
-    { name: 'Conciliación bancaria' },
-    { name: 'Cierre mensual' },
+  readonly sections: ReadonlyArray<{ name: string; icon: string; route?: string; showReceivables?: boolean }> = [
+    { name: 'Facturación', icon: 'bi-receipt', route: '/invoices' },
+    { name: 'Ingresos por canal', icon: 'bi-wallet2' },
+    { name: 'Gasto', icon: 'bi-cash-stack' },
+    { name: 'Cuentas por cobrar', icon: 'bi-clock-history', showReceivables: true },
+    { name: 'Cuentas por pagar', icon: 'bi-credit-card' },
+    { name: 'Nómina', icon: 'bi-people' },
+    { name: 'Inventario', icon: 'bi-box-seam', route: '/items' },
+    { name: 'Ganancias y pérdidas', icon: 'bi-bar-chart-line' },
+    { name: 'Conciliación bancaria', icon: 'bi-bank' },
+    { name: 'Cierre mensual', icon: 'bi-calendar-check' },
   ];
 
   readonly issued = computed(() => this.invoices().filter(invoice => invoice.status === 'issued'));
