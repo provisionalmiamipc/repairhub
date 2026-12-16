@@ -113,6 +113,7 @@ export class DefaultLayoutComponent implements OnInit {
           item.url === '/customers' ||
           item.url === '/warranties' ||
           item.url === '/invoices' ||
+          item.url === '/finance' ||
           item.url === '/devices' ||
           item.url === '/device-brands' ||
           item.url === '/service-types' ||

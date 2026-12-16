@@ -170,6 +170,7 @@ export const routes: Routes = [
       { path: 'sales/:id', loadComponent: () => import('./features/sales/sales-detail-page.component').then(m => m.SalesDetailPageComponent), canActivate: [authGuard, accountantGuard] },
       { path: 'sales/:id/edit', loadComponent: () => import('./features/sales/sales-form-modern.component').then(m => m.SalesFormModernComponent), canActivate: [authGuard, accountantGuard] },
 
+      { path: 'finance', loadComponent: () => import('./features/finance/finance-overview.component').then(m => m.FinanceOverviewComponent), canActivate: [authGuard, invoiceGuard] },
       { path: 'invoices', loadComponent: () => import('./features/invoices/invoices-list.component').then(m => m.InvoicesListComponent), canActivate: [authGuard, invoiceGuard] },
       { path: 'invoices/new', loadComponent: () => import('./features/invoices/invoices-form.component').then(m => m.InvoicesFormComponent), canActivate: [authGuard, invoiceGuard] },
       { path: 'invoices/:id', loadComponent: () => import('./features/invoices/invoices-detail.component').then(m => m.InvoicesDetailComponent), canActivate: [authGuard, invoiceGuard] },
