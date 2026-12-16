@@ -6,20 +6,28 @@
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
+  <div class="finance-grid mb-4">
     @for (section of sections; track section.name) {
-      <div class="col-sm-6">
-        <div class="card h-100"><div class="card-body">
-          @if (section.route) {
-            <a class="fw-semibold" [routerLink]="section.route">{{ section.name }}</a>
-          } @else if (section.showReceivables) {
-            <button type="button" class="btn btn-link p-0 fw-semibold" (click)="openReceivables()" [attr.aria-expanded]="receivablesOpen()">{{ section.name }}</button>
-          } @else {
-            <h3 class="h6 mb-1">{{ section.name }}</h3>
-            <small class="text-body-secondary">Pendiente de integrar</small>
-          }
-        </div></div>
-      </div>
+      @if (section.route) {
+        <a class="btn btn-light finance-tile" [routerLink]="section.route">
+          <i class="bi finance-icon" [class]="section.icon" aria-hidden="true"></i>
+          {{ section.name }}
+        </a>
+      } @else if (section.showReceivables) {
+        <button type="button" class="btn btn-light finance-tile"
+          (click)="openReceivables()" [attr.aria-expanded]="receivablesOpen()">
+          <i class="bi finance-icon" [class]="section.icon" aria-hidden="true"></i>
+          {{ section.name }}
+        </button>
+      } @else {
+        <div class="finance-tile finance-tile-pending">
+          <i class="bi finance-icon" [class]="section.icon" aria-hidden="true"></i>
+          <div>
+            <div>{{ section.name }}</div>
+            <small>Pendiente de integrar</small>
+          </div>
+        </div>
+      }
     }
   </div>
 
