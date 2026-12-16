@@ -1,0 +1,74 @@
+<section aria-labelledby="finance-title">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h1 id="finance-title" class="h3 mb-1">MPC | Workshop Finance</h1>
+      <p class="text-body-secondary mb-0">Panel de control financiero del taller.</p>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    @for (section of sections; track section.name) {
+      <div class="col-sm-6">
+        <div class="card h-100"><div class="card-body">
+          @if (section.route) {
+            <a class="fw-semibold" [routerLink]="section.route">{{ section.name }}</a>
+          } @else if (section.showReceivables) {
+            <button type="button" class="btn btn-link p-0 fw-semibold" (click)="openReceivables()" [attr.aria-expanded]="receivablesOpen()">{{ section.name }}</button>
+          } @else {
+            <h3 class="h6 mb-1">{{ section.name }}</h3>
+            <small class="text-body-secondary">Pendiente de integrar</small>
+          }
+        </div></div>
+      </div>
+    }
+  </div>
+
+  @if (receivablesOpen()) {
+    <h2 id="receivables" class="h5 mb-3">Resumen histórico de facturas de OceanSPT</h2>
+
+    @if (loading()) {
+      <p role="status">Cargando facturas…</p>
+    } @else if (loadFailed()) {
+      <div class="alert alert-warning" role="alert">
+        No se pudieron cargar las facturas.
+        <button class="btn btn-sm btn-outline-secondary ms-2" type="button" (click)="load()">Reintentar</button>
+      </div>
+    } @else {
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6">
+          <div class="card h-100"><div class="card-body">
+            <h2 class="h6">Facturas marcadas como pagadas</h2>
+            <p class="h4">{{ paidTotal() | currency:'USD' }}</p>
+            <p class="text-body-secondary mb-0">{{ paid().length }} facturas</p>
+          </div></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="card h-100"><div class="card-body">
+            <h2 class="h6">Facturas emitidas pendientes de pago</h2>
+            <p class="h4">{{ issuedTotal() | currency:'USD' }}</p>
+            <p class="text-body-secondary mb-0">{{ issued().length }} facturas</p>
+          </div></div>
+        </div>
+      </div>
+      <h2 class="h5">Facturas pendientes</h2>
+      @if (issued().length) {
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead><tr><th scope="col">Factura</th><th scope="col">Vencimiento</th><th scope="col" class="text-end">Importe</th></tr></thead>
+            <tbody>
+              @for (invoice of issued(); track invoice.id) {
+                <tr>
+                  <td><a [routerLink]="['/invoices', invoice.id]">{{ invoice.invoiceNumber }}</a></td>
+                  <td>{{ invoice.dueDate || 'Sin fecha' }}</td>
+                  <td class="text-end">{{ invoice.total | currency:'USD' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>No hay facturas emitidas pendientes de pago.</p>
+      }
+    }
+  }
+</section>

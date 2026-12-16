@@ -73,6 +73,12 @@ export const navItems: NavItemWithRoles[] = [
     roles: [UserType.USER, EmployeeType.ADMIN_STORE]
   },
   {
+    name: 'Workshop Finance',
+    url: '/finance',
+    icon: 'bi bi-calculator',
+    roles: [UserType.USER, EmployeeType.ADMIN_STORE, EmployeeType.ACCOUNTANT]
+  },
+  {
     name: 'Invoices',
     url: '/invoices',
     icon: 'bi bi-receipt',
