@@ -13,6 +13,7 @@ import { AppointmentsModule } from './appointments/appointments.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CentersModule } from './centers/centers.module';
 import { CustomersModule } from './customers/customers.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 import { DevicesModule } from './devices/devices.module';
 import { EmployeesModule } from './employees/employees.module';
 import { InventoryMovementsModule } from './inventory_movements/inventory_movements.module';
@@ -160,6 +161,7 @@ const DebugModuleOptional = (() => {
     OrdersModule, 
     EmployeesModule, 
     CustomersModule, 
+    IntegrationsModule,
     AppointmentsModule, 
     DevicesModule,DeviceBrandsModule,
     ItemModule, 
