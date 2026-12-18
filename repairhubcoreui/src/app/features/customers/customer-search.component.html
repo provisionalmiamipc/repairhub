@@ -9,16 +9,19 @@
         <div class="modal-body">
           <div class="mb-3">
             <div class="input-group">
-              <input type="text" class="form-control" placeholder="Search by first name, last name, email, phone or code" [(ngModel)]="search" (ngModelChange)="onSearchChange()" autocomplete="off" />
+              <input type="text" class="form-control" placeholder="Search by first name, last name, email, phone or code" [(ngModel)]="search" (ngModelChange)="onSearchChange()" maxlength="200" autocomplete="off" />
               <button class="btn btn-outline-secondary" disabled type="button" (click)="onSearchChange()"><i class="bi bi-search"></i></button>
             </div>
           </div>
 
-          <div *ngIf="isLoading" class="text-center my-3">
+          <div *ngIf="list.loading()" class="text-center my-3">
             <div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div>
           </div>
 
-          <div *ngIf="!isLoading">
+          <div *ngIf="list.error()" role="alert">Unable to load customers.
+              <button type="button" class="btn btn-link" (click)="list.load()">Retry</button>
+            </div>
+            <div *ngIf="!list.loading() && !list.error()">
             <div class="table-responsive">
               <table class="table table-hover">
                 <thead>
@@ -31,7 +34,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let c of filtered" (dblclick)="onSelect(c)">
+                  <tr *ngFor="let c of list.data()" (dblclick)="onSelect(c)">
                     
                     <td>{{ c.firstName }} {{ c.lastName }}</td>
                     <td>{{ c.phone }}</td>
@@ -43,7 +46,9 @@
                 </tbody>
               </table>
             </div>
-            <div *ngIf="filtered.length===0" class="text-center text-muted">No customers found</div>
+            <div *ngIf="list.data().length===0" class="text-center text-muted">No customers found</div>
+              <app-page-controls [page]="list.page()" [limit]="list.limit" [total]="list.total()"
+                label="customers" (changePage)="list.load($event)" />
           </div>
         </div>
         <div class="modal-footer">
@@ -67,16 +72,19 @@
           <div class="card-body">
             <div class="mb-3">
               <div class="input-group">
-                <input type="text" class="form-control" placeholder="Search by first name, last name, email, phone or code" [(ngModel)]="search" (ngModelChange)="onSearchChange()" autocomplete="off" />
+                <input type="text" class="form-control" placeholder="Search by first name, last name, email, phone or code" [(ngModel)]="search" (ngModelChange)="onSearchChange()" maxlength="200" autocomplete="off" />
                 <button class="btn btn-outline-secondary" type="button" (click)="onSearchChange()">Search</button>
               </div>
             </div>
 
-            <div *ngIf="isLoading" class="text-center my-3">
+            <div *ngIf="list.loading()" class="text-center my-3">
               <div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div>
             </div>
 
-            <div *ngIf="!isLoading">
+            <div *ngIf="list.error()" role="alert">Unable to load customers.
+              <button type="button" class="btn btn-link" (click)="list.load()">Retry</button>
+            </div>
+            <div *ngIf="!list.loading() && !list.error()">
               <div class="table-responsive">
                 <table class="table table-hover">
                   <thead>
@@ -90,7 +98,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr *ngFor="let c of filtered" (dblclick)="onSelect(c)">
+                    <tr *ngFor="let c of list.data()" (dblclick)="onSelect(c)">
                       <td>{{ c.id }}</td>
                       <td>{{ c.customerCode }}</td>
                       <td>{{ c.firstName }} {{ c.lastName }}</td>
@@ -103,7 +111,9 @@
                   </tbody>
                 </table>
               </div>
-              <div *ngIf="filtered.length===0" class="text-center text-muted">No customers found</div>
+              <div *ngIf="list.data().length===0" class="text-center text-muted">No customers found</div>
+              <app-page-controls [page]="list.page()" [limit]="list.limit" [total]="list.total()"
+                label="customers" (changePage)="list.load($event)" />
             </div>
           </div>
         </div>

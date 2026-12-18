@@ -136,7 +136,6 @@ export class AppointmentsFormModernComponent implements OnInit {
     this.loadDevices();
     this.loadServiceTypes();
     this.loadEmployees();
-    this.loadCustomers();
     this.checkEditMode();
   }
 
@@ -161,13 +160,6 @@ export class AppointmentsFormModernComponent implements OnInit {
     this.applyUserTypeRules();
     // No usar control de formulario para toggle de cliente (evita que aparezca en payload)
     this.useExistingCustomer = false;
-  }
-
-  private loadCustomers(): void {
-    this.customersService.getAll().subscribe({
-      next: (customers) => this.ecustomers.set(customers || []),
-      error: (err) => console.error('Error loading customers:', err)
-    });
   }
 
   // toggle control moved out of FormGroup to avoid sending it in the API payload
@@ -344,6 +336,15 @@ export class AppointmentsFormModernComponent implements OnInit {
     this.appointmentsService.getById(id).subscribe({
       next: (appointment) => {
         this.appointmentForm.patchValue(appointment);
+        if (appointment.ecustomerId) {
+          this.onUseExistingCustomerChange(true);
+          this.customersService.getById(appointment.ecustomerId).subscribe({
+            next: customer => {
+              if (this.appointmentForm.get('ecustomerId')?.value === customer.id) this.ecustomers.set([customer]);
+            },
+            error: () => this.formState.update(s => ({ ...s, error: 'Error loading customer' }))
+          });
+        }
         const normalized = this.normalizeId(appointment.centerId);
         if (normalized !== null) {
           this.selectedCenterId.set(normalized);
@@ -729,7 +730,7 @@ export class AppointmentsFormModernComponent implements OnInit {
       this.appointmentForm.get('ecustomerId')?.setValue(customer.id);
       const name = `${customer.firstName || ''} ${customer.lastName || ''}`.trim();
       if (name) this.appointmentForm.get('customer')?.setValue(name);
-      this.loadCustomers();
+      this.ecustomers.set([customer]);
     }
     this.closeCustomerSearch();
   }
@@ -737,8 +738,7 @@ export class AppointmentsFormModernComponent implements OnInit {
   onCustomerSaved(payload: Customers): void {
     this.customersService.create(payload).subscribe({
       next: (created) => {
-        const list = this.ecustomers();
-        this.ecustomers.set([...(list || []), created as any]);
+        this.ecustomers.set([created]);
         if ((created as any)?.id) {
           this.appointmentForm.get('ecustomerId')?.setValue((created as any).id);
           const name = `${(created as any).firstName || ''} ${(created as any).lastName || ''}`.trim();

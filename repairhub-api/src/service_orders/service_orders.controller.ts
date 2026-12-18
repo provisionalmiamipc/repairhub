@@ -16,6 +16,7 @@ import { Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Request } from 'express';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { ModelQuery, OrderListQuery } from './dto/order-list-query';
 import { ServiceOrdersService } from './service_orders.service';
 import { CreateServiceOrderDto } from './dto/create-service_order.dto';
 import { UpdateServiceOrderDto } from './dto/update-service_order.dto';
@@ -55,6 +56,16 @@ export class ServiceOrdersController {
       user,
       Number.isFinite(parsedCustomerId) ? parsedCustomerId : undefined,
     );
+  }
+
+  @Get('model-suggestions')
+  models(@Req() req: Request, @Query() query: ModelQuery) {
+    return this.serviceOrdersService.models(query, req.user!);
+  }
+
+  @Get('page')
+  page(@Req() req: Request, @Query() query: OrderListQuery) {
+    return this.serviceOrdersService.page(query, req.user!);
   }
 
   @Post('generate-estimate')

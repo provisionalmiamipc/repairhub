@@ -137,13 +137,13 @@
                   @if (useExistingCustomer) {
                   
                   <div class="input-group">
-                      <select id="ecustomerId" class="form-select" [class.is-invalid]="isFieldInvalid('ecustomerId')"
-                      formControlName="ecustomerId">
-                      <option [ngValue]="null" disabled>Select customer</option>
-                      @for (customer of ecustomers(); track customer.id) {
-                      <option [value]="customer.id">{{ customer.firstName }} {{ customer.lastName }}</option>
-                      }
-                    </select>
+                      <button id="ecustomerId" type="button" class="form-control text-start"
+                      [class.is-invalid]="isFieldInvalid('ecustomerId')" (click)="openCustomerSearch()"
+                      [disabled]="appointmentForm.get('ecustomerId')?.disabled || isFormReadOnly() || isOrderFinalized()">
+                      @if (ecustomers()[0]; as customer) {
+                        {{ customer.firstName }} {{ customer.lastName }}
+                      } @else { Select customer }
+                    </button>
                     <button class="btn btn-outline-secondary" type="button" (click)="openCustomerSearch()"
                       [disabled]="isOrderFinalized() || isFormReadOnly()">
                       <i class="bi bi-search"></i>

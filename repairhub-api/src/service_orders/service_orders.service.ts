@@ -1,3 +1,5 @@
+import { ModelQuery, OrderListQuery } from './dto/order-list-query';
+import { listOrders, suggestModels, Viewer } from './order-list';
 import { BadRequestException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ServiceOrderPdfService } from './pdf.service';
 import { ServiceOrderPuppeteerPdfService } from './puppeteer-pdf.service';
@@ -331,6 +333,14 @@ formatDateToMMDDYYYY(date: Date): string {
     }
 
     return this.findOne(order.id);
+  }
+
+  models(query: ModelQuery, user: Viewer) {
+    return suggestModels(this.serviceOrderRepository, query, user);
+  }
+
+  page(query: OrderListQuery, user: Viewer) {
+    return listOrders(this.serviceOrderRepository, query, user);
   }
 
   async findAll(user?: any, customerId?: number) {

@@ -1,3 +1,4 @@
+import { Page } from '../components/paged-list';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { concatMap, from, map, switchMap, tap, timeout, toArray } from 'rxjs';
@@ -7,9 +8,27 @@ import { environment } from '../../../environments/environment';
 import { CacheManagerService } from '../store/cache-manager.service';
 import { isServiceOrderSignature, prepareServiceOrderImage } from './service-order-image';
 
+export interface OrderPage extends Page<ServiceOrders> {
+  filters: {
+    devices: { id: number; name: string }[];
+    stores: { id: number; name: string }[];
+    statuses: string[];
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ServiceOrdersService extends BaseService<ServiceOrders> {
   protected apiUrl = `${environment.apiUrl}/api/service-orders`;
+
+  suggestModels(deviceId: number, deviceBrandId: number, search: string, excludeId: number | null) {
+    return this.http.get<string[]>(`${this.apiUrl}/model-suggestions`, {
+      params: { deviceId, deviceBrandId, search, ...(excludeId ? { excludeId } : {}) }
+    });
+  }
+
+  getPage(params: Record<string, string | number>) {
+    return this.http.get<OrderPage>(`${this.apiUrl}/page`, { params });
+  }
 
   constructor(http: HttpClient, cache: CacheManagerService) {
     super(http, cache);

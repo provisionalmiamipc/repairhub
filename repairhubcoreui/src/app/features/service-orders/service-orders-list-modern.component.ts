@@ -1,14 +1,15 @@
+import { PagedList, PageControlsComponent } from '../../shared/components/paged-list';
 import { Component, signal, computed, OnInit, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { ServiceOrders } from '../../shared/models/ServiceOrders';
-import { ServiceOrdersService } from '../../shared/services/service-orders.service';
+import { ServiceOrdersService, OrderPage } from '../../shared/services/service-orders.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+import { takeUntil } from 'rxjs/operators';
 
 interface ListState {
   isLoading: boolean;
@@ -18,7 +19,7 @@ interface ListState {
 @Component({
   selector: 'app-service-orders-list-modern',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, PageControlsComponent, ReactiveFormsModule],
   templateUrl: './service-orders-list-modern.component.html',
   styleUrls: ['./service-orders-list-modern.component.scss'],
   animations: [
@@ -42,10 +43,21 @@ export class ServiceOrdersListModernComponent implements OnInit, OnDestroy {
   private toastService = inject(ToastService);
   private router = inject(Router);
   private destroy$ = new Subject<void>();
-  private searchSubject = new Subject<string>();
-
   readonly listState = signal<ListState>({ isLoading: false, error: null });
-  readonly serviceOrders = signal<ServiceOrders[]>([]);
+  readonly deviceFilterOptions = signal<OrderPage['filters']['devices']>([]);
+  readonly storeFilterOptions = signal<OrderPage['filters']['stores']>([]);
+  readonly subStatusFilterOptions = signal<string[]>([]);
+  readonly list = new PagedList<ServiceOrders, OrderPage>(20, (page, limit) =>
+    this.serviceOrdersService.getPage({
+      page, limit, search: this.searchQuery(), status: this.filterStatus(), sort: this.sortBy(),
+      subStatus: this.filterSubStatus(),
+      ...(this.filterDevice() && { deviceId: this.filterDevice() }),
+      ...(this.filterStore() && { storeId: this.filterStore() }),
+    }), ({ filters }) => {
+      this.deviceFilterOptions.set(filters.devices.sort((a,b) => a.name.localeCompare(b.name)));
+      this.storeFilterOptions.set(filters.stores.sort((a,b) => a.name.localeCompare(b.name)));
+      this.subStatusFilterOptions.set(filters.statuses);
+    });
   readonly searchQuery = signal('');
   readonly filterStatus = signal<'all' | 'active' | 'completed' | 'canceled'>('active');
   readonly filterDevice = signal<number | 0>(0);
@@ -58,8 +70,8 @@ export class ServiceOrdersListModernComponent implements OnInit, OnDestroy {
   readonly viewMode = signal<'professional' | 'modern'>('professional');
   readonly isProfessional = computed(() => this.viewMode() === 'professional');
 
-  isLoading = computed(() => this.listState().isLoading);
-  error = computed(() => this.listState().error);
+  isLoading = computed(() => this.list.loading() || this.listState().isLoading);
+  error = computed(() => this.list.error() ? "Error loading service orders" : this.listState().error);
   readonly activeFiltersCount = computed(() => {
     let count = 0;
     if (this.filterStatus() !== 'active') count += 1;
@@ -69,118 +81,23 @@ export class ServiceOrdersListModernComponent implements OnInit, OnDestroy {
     return count;
   });
 
-  filteredServiceOrders = computed(() => {
-    const orders = this.serviceOrders();
-    const query = this.searchQuery().toLowerCase();
-    const status = this.filterStatus();
-    const deviceId = this.filterDevice();
-    const storeId = this.filterStore();
-    const subStatus = this.filterSubStatus();
-    const sortField = this.sortBy();
+  readonly isEmptyState = computed(() => !this.list.data().length && !this.isLoading());
 
-    let filtered = orders.filter(order => {
-      // Search: order code, customer, serial, bin, device, brand, model and issue
-      const matchesSearch = !query || 
-        order.orderCode.toLowerCase().includes(query) ||
-        `${order.customer?.firstName || ''} ${order.customer?.lastName || ''}`.toLowerCase().includes(query) ||
-        (order.serial || '').toLowerCase().includes(query) ||
-        (order.bin || '').toLowerCase().includes(query) ||
-        (order.device?.name || '').toLowerCase().includes(query) ||
-        (order.deviceBrand?.name || '').toLowerCase().includes(query) ||
-        (order.model || '').toLowerCase().includes(query) ||
-        (order.defectivePart || '').toLowerCase().includes(query);
+  ngOnInit() { this.list.load(); }
 
-      // Status filter
-      let matchesStatus = true;
-      if (status === 'active') {
-        matchesStatus = !order.cloused && !order.canceled;
-      } else if (status === 'completed') {
-        matchesStatus = order.cloused;
-      } else if (status === 'canceled') {
-        matchesStatus = order.canceled;
-      }
-
-      const matchesDevice = deviceId === 0 || order.deviceId === deviceId;
-      const matchesStore = storeId === 0 || order.storeId === storeId;
-      const matchesSubStatus = subStatus === 'all' || this.getLatestRepairStatus(order) === subStatus;
-
-      return matchesSearch && matchesStatus && matchesDevice && matchesStore && matchesSubStatus;
-    });
-
-    // Sort
-    filtered.sort((a, b) => {
-      switch (sortField) {
-        case 'orderCode':
-          return a.orderCode.localeCompare(b.orderCode);
-        case 'customer':
-          const nameA = `${a.customer?.firstName || ''} ${a.customer?.lastName || ''}`;
-          const nameB = `${b.customer?.firstName || ''} ${b.customer?.lastName || ''}`;
-          return nameA.localeCompare(nameB);
-        case 'totalCost':
-          return b.totalCost - a.totalCost;
-        case 'date':
-        default:
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-    });
-
-    // Role-based visibility: Experts (non center-admin) see only their orders
-    const employee = this.authService.getCurrentEmployee();
-    if (employee && employee.employee_type === 'Expert' && !employee.isCenterAdmin) {
-      filtered = filtered.filter(o => o.createdById === employee.id || o.assignedTechId === employee.id);
-    }
-
-    return filtered;
-  });
-
-
-  isEmptyState = computed(() => this.filteredServiceOrders().length === 0 && !this.isLoading());
-
-  ngOnInit(): void {
-    this.loadServiceOrders();
-
-    this.searchSubject
-      .pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        takeUntil(this.destroy$)
-      )
-      .subscribe(query => {
-        this.searchQuery.set(query);
-      });
-  }
-
-  ngOnDestroy(): void {
+  ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  private loadServiceOrders(useCache = true): void {
-    this.listState.update(s => ({ ...s, isLoading: true, error: null }));
-
-    this.serviceOrdersService.getAll(useCache)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (data) => {
-          this.serviceOrders.set(data || []);
-          this.listState.update(s => ({ ...s, isLoading: false }));
-        },
-        error: (err) => {
-          this.listState.update(s => ({
-            ...s,
-            isLoading: false,
-            error: err?.error?.message || 'Error loading service orders'
-          }));
-        }
-      });
-  }
-
   onSearchChange(query: string): void {
-    this.searchSubject.next(query);
+    this.searchQuery.set(query);
+    this.list.load(1, 350);
   }
 
   refreshList(): void {
-    this.loadServiceOrders(false);
+    this.listState.set({ isLoading: false, error: null });
+    this.list.load(this.list.page());
   }
 
   toggleFilters(): void {
@@ -192,26 +109,32 @@ export class ServiceOrdersListModernComponent implements OnInit, OnDestroy {
     this.filterDevice.set(0);
     this.filterStore.set(0);
     this.filterSubStatus.set('all');
+    this.list.load();
   }
 
   onFilterChange(status: 'all' | 'active' | 'completed' | 'canceled'): void {
     this.filterStatus.set(status);
+    this.list.load();
   }
 
   onDeviceFilterChange(deviceId: string): void {
     this.filterDevice.set(Number(deviceId));
+    this.list.load();
   }
 
   onStoreFilterChange(storeId: string): void {
     this.filterStore.set(Number(storeId));
+    this.list.load();
   }
 
   onSubStatusFilterChange(subStatus: string): void {
     this.filterSubStatus.set(subStatus);
+    this.list.load();
   }
 
   onSortChange(field: 'orderCode' | 'customer' | 'date' | 'totalCost'): void {
     this.sortBy.set(field);
+    this.list.load();
   }
 
   goToNew(): void {
@@ -249,7 +172,7 @@ export class ServiceOrdersListModernComponent implements OnInit, OnDestroy {
       if (!ok) return;
       this.serviceOrdersService.delete(order.id).pipe(takeUntil(this.destroy$)).subscribe({
         next: () => {
-          this.serviceOrders.update(orders => orders.filter(o => o.id !== order.id));
+          this.refreshList();
         },
         error: (err) => {
           this.listState.update(s => ({
@@ -441,38 +364,4 @@ export class ServiceOrdersListModernComponent implements OnInit, OnDestroy {
     }).format(value);
   }
 
-  readonly deviceFilterOptions = computed(() => {
-    const byId = new Map<number, string>();
-    this.serviceOrders().forEach(order => {
-      if (order.deviceId && order.device?.name) {
-        byId.set(order.deviceId, order.device.name);
-      }
-    });
-    return Array.from(byId.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  });
-
-  readonly storeFilterOptions = computed(() => {
-    const byId = new Map<number, string>();
-    this.serviceOrders().forEach(order => {
-      if (order.storeId && order.store?.storeName) {
-        byId.set(order.storeId, order.store.storeName);
-      }
-    });
-    return Array.from(byId.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  });
-
-  readonly subStatusFilterOptions = computed(() => {
-    const statuses = new Set<string>();
-    this.serviceOrders().forEach(order => {
-      const status = this.getLatestRepairStatus(order);
-      if (status) {
-        statuses.add(status);
-      }
-    });
-    return Array.from(statuses).sort((a, b) => a.localeCompare(b));
-  });
 }

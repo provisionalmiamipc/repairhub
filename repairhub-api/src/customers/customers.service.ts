@@ -1,3 +1,5 @@
+import { CustomerListQuery } from './dto/customer-list-query';
+import { searchPattern } from '../common/list-query';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -41,6 +43,22 @@ export class CustomersService {
 
   async findAll() {
     return this.customerRepository.find({ relations: ['center', 'store'] });
+  }
+
+  async page({ page, limit = 25, search, type, sort }: CustomerListQuery) {
+    const rows = this.customerRepository.createQueryBuilder('c');
+    if (type === 'b2b' || type === 'b2c') rows.andWhere('c.b2b = :b2b', { b2b: type === 'b2b' });
+    if (search?.trim()) {
+      rows.andWhere(`(concat_ws(' ', c.firstName, c.lastName) ILIKE :term
+        OR c.customerCode ILIKE :term OR c.email ILIKE :term
+        OR c.phone ILIKE :term OR c.city ILIKE :term)`, { term: searchPattern(search) });
+    }
+    if (sort === 'code') rows.orderBy('c.customerCode');
+    else if (sort === 'city') rows.orderBy('c.city', 'ASC', 'NULLS FIRST');
+    else rows.orderBy('c.firstName').addOrderBy('c.lastName');
+    const [data, total] = await rows.addOrderBy('c.id')
+      .skip((page - 1) * limit).take(limit).getManyAndCount();
+    return { data, total, page, limit };
   }
 
   async findOne(id: number) {

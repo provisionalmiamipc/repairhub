@@ -55,9 +55,9 @@
     <div class="search-box">
       <input
         type="text"
-        class="search-input"
+        class="search-input" maxlength="200"
         placeholder="Search by code, customer, device, brand, model, serial, bin..."
-        (keyup)="onSearchChange($any($event).target.value)"
+        (input)="onSearchChange($any($event).target.value)"
       />
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
         <circle cx="11" cy="11" r="8"></circle>
@@ -141,6 +141,16 @@
           }
         </select>
       </div>
+      <div class="filter-group">
+        <label class="filter-label" for="order-sort">Sort by</label>
+        <select id="order-sort" class="form-select form-select-lg mb-3"
+          [value]="sortBy()" (change)="onSortChange($any($event).target.value)">
+          <option value="date">Newest first</option>
+          <option value="orderCode">Order code</option>
+          <option value="customer">Customer</option>
+          <option value="totalCost">Highest total</option>
+        </select>
+      </div>
     </div>
   </div>
 
@@ -187,7 +197,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (order of filteredServiceOrders(); track order.id) {
+            @for (order of list.data(); track order.id) {
               <tr [ngClass]="getStatusClass(order)">
                 <td>
                   <div class="d-flex align-items-center gap-2">
@@ -253,7 +263,7 @@
     } @else {
       <!-- Service Orders Grid (existing modern cards) -->
       <div class="orders-grid">
-        @for (order of filteredServiceOrders(); track order.id) {
+        @for (order of list.data(); track order.id) {
           <div class="order-card" [ngClass]="getStatusClass(order)">
             <!-- Top Border Gradient -->
             <div class="card-top-border"></div>
@@ -388,9 +398,7 @@
       </div>
     }
 
-    <!-- Results Info -->
-    <div class="results-info">
-      <span>Showing {{ filteredServiceOrders().length }} of {{ serviceOrders().length }} orders</span>
-    </div>
+    <app-page-controls [page]="list.page()" [limit]="list.limit" [total]="list.total()"
+      label="orders" (changePage)="list.load($event)" />
   }
 </div>

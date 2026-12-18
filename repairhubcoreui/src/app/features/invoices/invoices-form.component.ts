@@ -12,7 +12,6 @@ import { Stores } from '../../shared/models/Stores';
 import { CustomerSearchComponent } from '../customers/customer-search.component';
 import { AuthService } from '../../shared/services/auth.service';
 import { CentersService } from '../../shared/services/centers.service';
-import { CustomersService } from '../../shared/services/customers.service';
 import { InvoicesService } from '../../shared/services/invoices.service';
 import { PaymentTypesService } from '../../shared/services/payment-types.service';
 import { ServiceOrdersService } from '../../shared/services/service-orders.service';
@@ -237,7 +236,6 @@ export class InvoicesFormComponent implements OnInit {
   private centersService = inject(CentersService);
   private storesService = inject(StoresService);
   private serviceOrdersService = inject(ServiceOrdersService);
-  private customersService = inject(CustomersService);
   private paymentTypesService = inject(PaymentTypesService);
   private authService = inject(AuthService);
   private toast = inject(ToastService);
@@ -316,13 +314,13 @@ export class InvoicesFormComponent implements OnInit {
   loadLookups(): void {
     this.centersService.getAll().subscribe(data => this.centers.set(data || []));
     this.storesService.getAll().subscribe(data => this.stores.set(data || []));
-    this.customersService.getAll().subscribe(data => this.customers.set(data || []));
     this.paymentTypesService.getAll().subscribe(data => this.paymentTypes.set(data || []));
   }
 
   loadInvoice(id: number): void {
     this.invoicesService.getById(id).subscribe({
       next: invoice => {
+        this.customers.set(invoice.customer ? [invoice.customer] : []);
         this.form = {
           invoiceNumber: invoice.invoiceNumber,
           issueDate: String(invoice.issueDate).slice(0, 10),
@@ -379,6 +377,7 @@ export class InvoicesFormComponent implements OnInit {
   }
 
   onCustomerSelected(customer: Customers): void {
+    this.customers.set([customer]);
     this.form.customerId = customer.id;
     this.form.billToName = `${customer.firstName || ''} ${customer.lastName || ''}`.trim();
     this.form.billToAddress = customer.city || '';

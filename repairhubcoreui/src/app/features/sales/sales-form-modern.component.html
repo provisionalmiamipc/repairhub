@@ -88,12 +88,13 @@
 
         <div class="form-group">
           <label>Customer *</label>
-          <select formControlName="customerId" [class.invalid]="isFieldInvalid('customerId')">
-            <option [value]="null">Select a customer</option>
-            @for (customer of customers(); track customer.id) {
-              <option [value]="customer.id">{{ getCustomerFullName(customer) }}</option>
-            }
-          </select>
+          <button id="customerId" class="form-control text-start" type="button"
+              [disabled]="saleForm.get('customerId')?.disabled" (click)="showCustomerSearch = true">
+              <i class="bi bi-search me-2"></i>
+              @if (customers()[0]; as customer) {
+                {{ customer.firstName }} {{ customer.lastName }}
+              } @else { Select a customer }
+            </button>
           @if (isFieldInvalid('customerId')) {
             <div class="error-message">{{ getFieldError('customerId') }}</div>
           }
@@ -233,3 +234,8 @@
     </div>
   </form>
 </div>
+
+@if (showCustomerSearch) {
+  <app-customer-search [isModal]="true" (select)="selectCustomer($event)"
+    (cancel)="showCustomerSearch = false" />
+}

@@ -1,3 +1,4 @@
+import { PagedList, PageControlsComponent } from '../../shared/components/paged-list';
 import {
   Component,
   OnInit,
@@ -10,7 +11,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { takeUntil, debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { takeUntil } from 'rxjs/operators';
 import { Customers } from '../../shared/models/Customers';
 import { CustomersService } from '../../shared/services/customers.service';
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -18,7 +19,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
 @Component({
   selector: 'app-customers-list-modern',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, PageControlsComponent, FormsModule],
   templateUrl: './customers-list-modern.component.html',
   styleUrl: './customers-list-modern.component.scss',
   animations: [
@@ -47,9 +48,11 @@ export class CustomersListModernComponent implements OnInit, OnDestroy {
   private customersService = inject(CustomersService);
 
   // Signals State Management
-  customers = signal<Customers[]>([]);
-  isLoading = signal(false);
-  error = signal<string | null>(null);
+  readonly list = new PagedList<Customers>(25, (page, limit) =>
+    this.customersService.getPage({page, limit, search: this.searchQuery(), type: this.filterType(), sort: this.sortBy()}));
+  readonly isLoading = this.list.loading;
+  readonly deleteError = signal<string | null>(null);
+  readonly error = computed(() => this.list.error() ? 'Error loading customers. Try again.' : this.deleteError());
   searchQuery = signal('');
   filterType = signal('all');
   sortBy = signal('name');
@@ -57,91 +60,18 @@ export class CustomersListModernComponent implements OnInit, OnDestroy {
   viewMode = signal<'professional' | 'cards'>('professional');
 
   private destroy$ = new Subject<void>();
-  private searchSubject$ = new Subject<string>();
+  readonly isEmptyState = computed(() => !this.list.data().length && !this.isLoading());
 
-  // Computed derived state
-  filteredCustomers = computed(() => {
-    const items = this.customers();
-    const query = this.searchQuery().toLowerCase();
-    const type = this.filterType();
-    const norm = (value: unknown) => String(value ?? '').toLowerCase();
-    const safe = (value: unknown) => String(value ?? '');
-
-    let filtered = items.filter(item => {
-      const matchesSearch =
-        norm(item.firstName).includes(query) ||
-        norm(item.lastName).includes(query) ||
-        norm(item.customerCode).includes(query) ||
-        norm(item.email).includes(query) ||
-        norm(item.phone).includes(query) ||
-        norm(item.city).includes(query);
-
-      const matchesType = type === 'all' ||
-        (type === 'b2b' && item.b2b) ||
-        (type === 'b2c' && !item.b2b);
-
-      return matchesSearch && matchesType;
-    });
-
-    // Apply sorting
-    const sortKey = this.sortBy();
-    if (sortKey === 'name') {
-      filtered.sort((a, b) => `${safe(a.firstName)} ${safe(a.lastName)}`.localeCompare(`${safe(b.firstName)} ${safe(b.lastName)}`));
-    } else if (sortKey === 'code') {
-      filtered.sort((a, b) => safe(a.customerCode).localeCompare(safe(b.customerCode)));
-    } else if (sortKey === 'city') {
-      filtered.sort((a, b) => safe(a.city).localeCompare(safe(b.city)));
-    }
-
-    return filtered;
-  });
-
-  isEmptyState = computed(() => this.filteredCustomers().length === 0 && !this.isLoading());
-
-  ngOnInit() {
-    this.loadCustomers();
-    this.setupSearchListener();
-  }
+  ngOnInit() { this.list.load(); }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  private loadCustomers() {
-    this.isLoading.set(true);
-    this.error.set(null);
-
-    this.customersService
-      .getAll()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (data) => {
-          this.customers.set(data || []);
-          this.isLoading.set(false);
-        },
-        error: (err) => {
-          console.error('Error loading customers:', err);
-          this.error.set('Error loading customers. Try again.');
-          this.isLoading.set(false);
-        }
-      });
-  }
-
-  private setupSearchListener() {
-    this.searchSubject$
-      .pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
-        takeUntil(this.destroy$)
-      )
-      .subscribe((query) => {
-        this.searchQuery.set(query);
-      });
-  }
-
   onSearchChange(query: string) {
-    this.searchSubject$.next(query);
+    this.searchQuery.set(query);
+    this.list.load(1, 350);
   }
 
   setView(mode: 'professional' | 'cards') {
@@ -150,10 +80,12 @@ export class CustomersListModernComponent implements OnInit, OnDestroy {
 
   onFilterChange(filter: string) {
     this.filterType.set(filter);
+    this.list.load();
   }
 
   onSortChange(sort: string) {
     this.sortBy.set(sort);
+    this.list.load();
   }
 
   onNew() {
@@ -176,17 +108,18 @@ export class CustomersListModernComponent implements OnInit, OnDestroy {
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: () => {
-            this.customers.set(this.customers().filter(c => c.id !== customer.id));
+            this.list.load(this.list.page());
           },
           error: (err) => {
             console.error('Error deleting customer:', err);
-            this.error.set('Error deleting customer. Try again.');
+            this.deleteError.set('Error deleting customer. Try again.');
           }
         });
     }
   }
 
   retryLoad() {
-    this.loadCustomers();
+    this.deleteError.set(null);
+    this.list.load(this.list.page());
   }
 }

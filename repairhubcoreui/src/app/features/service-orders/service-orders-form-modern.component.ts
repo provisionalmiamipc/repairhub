@@ -40,7 +40,7 @@ import { SONotesFormComponent } from '../so-notes/so-notes-form.component';
 import { SODiagnosticFormComponent } from '../so-diagnostic/so-diagnostic-form.component';
 import { SOItemsFormComponent } from '../so-items/so-items-form.component';
 import { RepairStatusFormComponent } from '../repair-status/repair-status-form.component';
-import { Subject, forkJoin } from 'rxjs';
+import { Subject, forkJoin, switchMap, timer, Subscription } from 'rxjs';
 import { debounceTime, takeUntil, finalize } from 'rxjs/operators';
 import { ReceivedPartsService } from '../received-parts/received-parts.service';
 import { Centers } from '../../shared/models/Centers';
@@ -181,53 +181,16 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
   readonly currentServiceOrderId = signal<number | null>(null);
   readonly centers = signal<Centers[]>([]);
   readonly stores = signal<Stores[]>([]);
-  readonly customers = signal<any[]>([]);
+  readonly customers = signal<Customers[]>([]);
   readonly devices = signal<any[]>([]);
   readonly deviceBrands = signal<any[]>([]);
   readonly paymentTypes = signal<any[]>([]);
   readonly employees = signal<any[]>([]);
   readonly selectedCenterId = signal<number | null>(null);
   readonly serviceOrder = signal<ServiceOrders | null>(null);
-  readonly modelSourceOrders = signal<ServiceOrders[]>([]);
+  private modelRequest?: Subscription;
   readonly isModelSuggestionsOpen = signal(false);
-  readonly modelSuggestionContext = signal({
-    deviceId: null as number | null,
-    deviceBrandId: null as number | null,
-    model: ''
-  });
-  readonly modelSuggestions = computed(() => {
-    const { deviceId, deviceBrandId, model } = this.modelSuggestionContext();
-    if (!deviceId || !deviceBrandId) return [];
-
-    const currentOrderId = this.currentServiceOrderId();
-    const query = this.normalizeModel(model);
-    const suggestions = new Map<string, { label: string; updatedAt: number }>();
-
-    this.modelSourceOrders()
-      .filter(order =>
-        order.id !== currentOrderId &&
-        Number(order.deviceId) === deviceId &&
-        Number(order.deviceBrandId) === deviceBrandId &&
-        typeof order.model === 'string' &&
-        order.model.trim().length > 0
-      )
-      .forEach(order => {
-        const label = order.model.trim();
-        const normalizedLabel = this.normalizeModel(label);
-        if (query && (!normalizedLabel.includes(query) || normalizedLabel === query)) return;
-
-        const updatedAt = order.updatedAt ? new Date(order.updatedAt).getTime() : 0;
-        const existing = suggestions.get(normalizedLabel);
-        if (!existing || updatedAt > existing.updatedAt) {
-          suggestions.set(normalizedLabel, { label, updatedAt });
-        }
-      });
-
-    return Array.from(suggestions.values())
-      .sort((a, b) => b.updatedAt - a.updatedAt || a.label.localeCompare(b.label))
-      .slice(0, 8)
-      .map(suggestion => suggestion.label);
-  });
+  readonly modelSuggestions = signal<string[]>([]);
   readonly showModelSuggestions = computed(() =>
     this.isModelSuggestionsOpen() &&
     this.modelSuggestions().length > 0 &&
@@ -420,10 +383,6 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(data => this.stores.set(data || []));
 
-    this.customersService.getAll()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(data => this.customers.set(data || []));
-
     this.devicesService.getAll()
       .pipe(takeUntil(this.destroy$))
       .subscribe(data => this.devices.set(data || []));
@@ -440,12 +399,6 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(data => this.employees.set(data || []));
 
-    this.serviceOrdersService.getAll()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: data => this.modelSourceOrders.set(data || []),
-        error: () => this.modelSourceOrders.set([])
-      });
   }
 
   private setupModelSuggestions(): void {
@@ -459,10 +412,18 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
   }
 
   private syncModelSuggestionContext(): void {
-    this.modelSuggestionContext.set({
-      deviceId: this.toNullableNumber(this.serviceOrderForm.get('deviceId')?.value),
-      deviceBrandId: this.toNullableNumber(this.serviceOrderForm.get('deviceBrandId')?.value),
-      model: String(this.serviceOrderForm.get('model')?.value || '')
+    this.modelRequest?.unsubscribe();
+    this.modelSuggestions.set([]);
+    const device = this.toNullableNumber(this.serviceOrderForm.get('deviceId')?.value);
+    const brand = this.toNullableNumber(this.serviceOrderForm.get('deviceBrandId')?.value);
+    if (!device || !brand || !this.isModelSuggestionsOpen()) return;
+    const model = String(this.serviceOrderForm.get('model')?.value || '');
+    this.modelRequest = timer(270).pipe(
+      switchMap(() => this.serviceOrdersService.suggestModels(device, brand, model, this.currentServiceOrderId())),
+      takeUntil(this.destroy$)
+    ).subscribe({
+      next: models => this.modelSuggestions.set(models),
+      error: () => this.modelSuggestions.set([])
     });
   }
 
@@ -471,13 +432,9 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }
 
-  private normalizeModel(value: string): string {
-    return value.trim().toLocaleLowerCase();
-  }
-
   openModelSuggestions(): void {
-    this.syncModelSuggestionContext();
     this.isModelSuggestionsOpen.set(true);
+    this.syncModelSuggestionContext();
   }
 
   closeModelSuggestions(): void {
@@ -576,6 +533,7 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (order) => {
+            this.customers.set(order.customer ? [order.customer] : []);
             this.serviceOrderForm.patchValue({
               ...order,
               createdAt: this.toDatetimeLocalValue(order.createdAt)
@@ -1351,7 +1309,7 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
   onCustomerSelected(customer: any): void {
     if (customer && customer.id) {
       this.serviceOrderForm.get('customerId')?.setValue(customer.id);
-      this.customersService.getAll().pipe(takeUntil(this.destroy$)).subscribe(c => this.customers.set(c || []));
+      this.customers.set([customer]);
       this.toastService.success('Customer selected');
     }
     this.closeCustomerSearch();
@@ -1363,8 +1321,7 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (created) => {
           this.toastService.success('Customer created');
-          const list = this.customers();
-          this.customers.set([...(list || []), created as any]);
+          this.customers.set([created]);
           if ((created as any)?.id) {
             this.serviceOrderForm.get('customerId')?.setValue((created as any).id);
           }

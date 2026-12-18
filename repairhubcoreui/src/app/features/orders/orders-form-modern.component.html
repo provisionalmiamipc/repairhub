@@ -69,12 +69,13 @@
 
           <div class="form-group">
             <label for="customerId" class="form-label">Customer *</label>
-            <select id="customerId" formControlName="customerId" class="form-control">
-              <option value="">Select a customer</option>
-              <option *ngFor="let customer of customers()" [value]="customer.id">
-                {{ getCustomerDisplayName(customer) }}
-              </option>
-            </select>
+            <button id="customerId" class="form-control text-start" type="button"
+              [disabled]="orderForm.get('customerId')?.disabled" (click)="showCustomerSearch = true">
+              <i class="bi bi-search me-2"></i>
+              @if (customers()[0]; as customer) {
+                {{ customer.firstName }} {{ customer.lastName }}
+              } @else { Select a customer }
+            </button>
             @if (getFieldError('customerId')) {
               <span class="error-message">{{ getFieldError('customerId') }}</span>
             }
@@ -219,3 +220,8 @@
     </form>
   }
 </div>
+
+@if (showCustomerSearch) {
+  <app-customer-search [isModal]="true" (select)="selectCustomer($event)"
+    (cancel)="showCustomerSearch = false" />
+}

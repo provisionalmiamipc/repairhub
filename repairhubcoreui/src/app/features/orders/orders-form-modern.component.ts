@@ -12,7 +12,7 @@ import { Employees } from '../../shared/models/Employees';
 import { OrdersService } from '../../shared/services/orders.service';
 import { CentersService } from '../../shared/services/centers.service';
 import { StoresService } from '../../shared/services/stores.service';
-import { CustomersService } from '../../shared/services/customers.service';
+import { CustomerSearchComponent } from '../customers/customer-search.component';
 import { PaymentTypesService } from '../../shared/services/payment-types.service';
 import { EmployeesService } from '../../shared/services/employees.service';
 
@@ -27,7 +27,7 @@ interface FormState {
 @Component({
   selector: 'app-orders-form-modern',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, CustomerSearchComponent],
   templateUrl: './orders-form-modern.component.html',
   styleUrl: './orders-form-modern.component.scss',
 })
@@ -35,7 +35,13 @@ export class OrdersFormModernComponent implements OnInit, OnDestroy {
   private ordersService = inject(OrdersService);
   private centersService = inject(CentersService);
   private storesService = inject(StoresService);
-  private customersService = inject(CustomersService);
+  showCustomerSearch = false;
+
+  selectCustomer(customer: Customers) {
+    this.customers.set([customer]);
+    this.orderForm.get('customerId')?.setValue(customer.id);
+    this.showCustomerSearch = false;
+  }
   private paymentTypesService = inject(PaymentTypesService);
   private employeesService = inject(EmployeesService);
   private fb = inject(FormBuilder);
@@ -115,7 +121,6 @@ export class OrdersFormModernComponent implements OnInit, OnDestroy {
     Promise.all([
       this.centersService.getAll().toPromise().then(data => this.centers.set(data || [])),
       this.storesService.getAll().toPromise().then(data => this.stores.set(data || [])),
-      this.customersService.getAll().toPromise().then(data => this.customers.set(data || [])),
       this.paymentTypesService.getAll().toPromise().then(data => this.paymentTypes.set(data || [])),
       this.employeesService.getAll().toPromise().then(data => this.employees.set(data || [])),
     ])
@@ -130,6 +135,7 @@ export class OrdersFormModernComponent implements OnInit, OnDestroy {
   private loadOrder(id: number) {
     this.ordersService.getById(id).pipe(takeUntil(this.destroy$)).subscribe({
       next: (order) => {
+        this.customers.set(order.customer ? [order.customer] : []);
         this.orderForm.patchValue({
           centerId: order.center?.id,
           storeId: order.store?.id,

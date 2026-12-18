@@ -159,13 +159,13 @@
                 <div class="col-md-6 col-xl-4">
                   <label for="customerId" class="form-label">Customer *</label>
                   <div class="input-group">
-                    <select id="customerId" class="form-select" [class.is-invalid]="isFieldInvalid('customerId')"
-                      formControlName="customerId">
-                      <option [ngValue]="null" disabled>Select customer</option>
-                      @for (customer of customers(); track customer.id) {
-                      <option [value]="customer.id">{{ customer.firstName }} {{ customer.lastName }}</option>
-                      }
-                    </select>
+                    <button id="customerId" type="button" class="form-control text-start"
+                      [class.is-invalid]="isFieldInvalid('customerId')" (click)="openCustomerSearch()"
+                      [disabled]="serviceOrderForm.get('customerId')?.disabled || isFormReadOnly() || isOrderLockedForEditing()">
+                      @if (customers()[0]; as customer) {
+                        {{ customer.firstName }} {{ customer.lastName }}
+                      } @else { Select customer }
+                    </button>
                     <button class="btn btn-outline-secondary" type="button" (click)="openCustomerSearch()"
                       [disabled]="isOrderLockedForEditing() || isFormReadOnly()">
                       <i class="bi bi-search"></i>
@@ -993,13 +993,13 @@
             <div class="col-md-6 col-xl-4">
               <label for="customerId" class="form-label">Customer *</label>
               <div class="input-group">
-                <select id="customerId" class="form-select" [class.is-invalid]="isFieldInvalid('customerId')"
-                  formControlName="customerId">
-                  <option [ngValue]="null" disabled>Select customer</option>
-                  @for (customer of customers(); track customer.id) {
-                  <option [value]="customer.id">{{ customer.firstName }} {{ customer.lastName }}</option>
-                  }
-                </select>
+                <button id="customerId" type="button" class="form-control text-start"
+                      [class.is-invalid]="isFieldInvalid('customerId')" (click)="openCustomerSearch()"
+                      [disabled]="serviceOrderForm.get('customerId')?.disabled || isFormReadOnly() || isOrderLockedForEditing()">
+                      @if (customers()[0]; as customer) {
+                        {{ customer.firstName }} {{ customer.lastName }}
+                      } @else { Select customer }
+                    </button>
                 <button class="btn btn-outline-secondary" type="button" (click)="openCustomerSearch()"
                   [disabled]="isFormReadOnly()">
                   <i class="bi bi-search"></i>

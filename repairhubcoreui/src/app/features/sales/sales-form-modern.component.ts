@@ -12,7 +12,7 @@ import { Employees } from '../../shared/models/Employees';
 import { SalesService } from '../../shared/services/sales.service';
 import { CentersService } from '../../shared/services/centers.service';
 import { StoresService } from '../../shared/services/stores.service';
-import { CustomersService } from '../../shared/services/customers.service';
+import { CustomerSearchComponent } from '../customers/customer-search.component';
 import { PaymentTypesService } from '../../shared/services/payment-types.service';
 import { EmployeesService } from '../../shared/services/employees.service';
 
@@ -26,7 +26,7 @@ interface FormState {
 @Component({
   selector: 'app-sales-form-modern',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, CustomerSearchComponent],
   templateUrl: './sales-form-modern.component.html',
   styleUrl: './sales-form-modern.component.scss',
 })
@@ -35,7 +35,13 @@ export class SalesFormModernComponent implements OnInit {
   private salesService = inject(SalesService);
   private centersService = inject(CentersService);
   private storesService = inject(StoresService);
-  private customersService = inject(CustomersService);
+  showCustomerSearch = false;
+
+  selectCustomer(customer: Customers) {
+    this.customers.set([customer]);
+    this.saleForm.get('customerId')?.setValue(customer.id);
+    this.showCustomerSearch = false;
+  }
   private paymentTypesService = inject(PaymentTypesService);
   private employeesService = inject(EmployeesService);
   private router = inject(Router);
@@ -107,7 +113,6 @@ export class SalesFormModernComponent implements OnInit {
     Promise.all([
       this.loadCenters(),
       this.loadStores(),
-      this.loadCustomers(),
       this.loadPaymentTypes(),
       this.loadEmployees(),
     ])
@@ -128,12 +133,6 @@ export class SalesFormModernComponent implements OnInit {
   private loadStores() {
     return this.storesService.getAll().toPromise().then(data => {
       this.stores.set(data || []);
-    });
-  }
-
-  private loadCustomers() {
-    return this.customersService.getAll().toPromise().then(data => {
-      this.customers.set(data || []);
     });
   }
 
@@ -166,7 +165,8 @@ export class SalesFormModernComponent implements OnInit {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (sale) => {
-          this.saleForm.patchValue({
+          this.customers.set(sale.customer ? [sale.customer] : []);
+        this.saleForm.patchValue({
             centerId: sale.center?.id || null,
             storeId: sale.store?.id || null,
             customerId: sale.customer?.id || null,
