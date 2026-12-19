@@ -735,7 +735,7 @@ export class AppointmentsFormModernComponent implements OnInit {
     this.closeCustomerSearch();
   }
 
-  onCustomerSaved(payload: Customers): void {
+  onCustomerSaved(payload: Customers, editor: CustomersFormComponent): void {
     this.customersService.create(payload).subscribe({
       next: (created) => {
         this.ecustomers.set([created]);
@@ -746,9 +746,7 @@ export class AppointmentsFormModernComponent implements OnInit {
         }
         this.closeCustomerForm();
       },
-      error: () => {
-        console.error('Error creating customer');
-      }
+      error: err => editor.saveFailed(err)
     });
   }
 

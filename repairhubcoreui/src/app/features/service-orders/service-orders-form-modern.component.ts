@@ -1315,7 +1315,7 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
     this.closeCustomerSearch();
   }
 
-  onCustomerSaved(payload: Customers): void {
+  onCustomerSaved(payload: Customers, editor: CustomersFormComponent): void {
     this.customersService.create(payload)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -1327,7 +1327,7 @@ export class ServiceOrdersFormModernComponent implements OnInit, OnDestroy {
           }
           this.closeCustomerForm();
         },
-        error: () => this.toastService.error('Error creating customer')
+        error: err => editor.saveFailed(err)
       });
   }
 

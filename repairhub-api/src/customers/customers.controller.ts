@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, HttpCode } from '@nestjs/common';
+import { CheckContactDto } from './dto/check-contact.dto';
 import { CustomerListQuery } from './dto/customer-list-query';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -11,6 +12,12 @@ export class CustomersController {
   @Post()
   create(@Body() createCustomerDto: CreateCustomerDto) {
     return this.customersService.create(createCustomerDto);
+  }
+
+  @Post('check-contact')
+  @HttpCode(200)
+  checkContact(@Body() dto: CheckContactDto) {
+    return this.customersService.checkContact(dto);
   }
 
   @Get()

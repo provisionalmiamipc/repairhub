@@ -1,3 +1,4 @@
+import { ContactCheck } from './contact-check';
 import { Component, Input, Output, EventEmitter, OnInit, OnChanges } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Customers, Gender } from '../../shared/models/Customers';
@@ -37,10 +38,12 @@ export class CustomersFormComponent implements OnInit, OnChanges {
   constructor(private fb: FormBuilder) {}
 
   ngOnChanges() {
-    if (this.customer) {
+    if (this.customer && this.customerForm) {
       this.loadCustomerData(this.customer);
     }
   }
+
+  readonly contact = new ContactCheck();
 
   ngOnInit(): void {
     this.initForm();
@@ -61,6 +64,10 @@ export class CustomersFormComponent implements OnInit, OnChanges {
         }
       }
     }
+
+    if (this.customer) this.loadCustomerData(this.customer);
+    this.contact.watch(this.customerForm, () => this.customer?.id,
+      () => this.role === 'EMPLOYEE' ? this.employeeCenterId : null);
 
     // Cuando cambia el center, limpiar storeId
     this.customerForm.get('centerId')?.valueChanges.subscribe(centerId => {
@@ -139,7 +146,18 @@ export class CustomersFormComponent implements OnInit, OnChanges {
     //this.filterStoresByCenter(customer.centerId);
   }
 
+  saveFailed(err: any) {
+    this.isSubmitting = false;
+    if (err?.status === 409 && err.error?.conflicts) {
+      this.contact.conflicts.set(err.error.conflicts);
+      this.backendError = null;
+      return;
+    }
+    this.backendError = err?.error?.message || 'Error saving customer';
+  }
+
   onSubmit() {
+    if (this.isSubmitting || this.contact.blocked()) return;
     if (this.customerForm.valid) {
       this.isSubmitting = true;
       this.backendError = null;
@@ -159,7 +177,7 @@ export class CustomersFormComponent implements OnInit, OnChanges {
       const customerData: Customers = {
         ...formData,
         b2b: b2bValue,
-        phone: phoneValue,
+        phone: phoneValue?.replace(/\D/g, '') || null,
         city: cityValue ? cityValue : null as any,
       };
       delete (customerData as any).addressLine;
@@ -171,7 +189,7 @@ export class CustomersFormComponent implements OnInit, OnChanges {
       try {
         this.save.emit(customerData);
       } catch (err: any) {
-        this.backendError = err?.message || 'Unknown error saving.';
+        this.saveFailed(err);
       }
     } else {
       this.markFormGroupTouched(this.customerForm);

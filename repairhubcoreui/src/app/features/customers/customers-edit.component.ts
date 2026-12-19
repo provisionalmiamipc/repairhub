@@ -15,11 +15,11 @@ import { CentersService } from '../../shared/services/centers.service';
   //templateUrl: './customers-edit.component.html',
   imports: [CommonModule, CustomersFormComponent,],
   template: `
-    <app-customers-form 
+    <app-customers-form #editor
       [customer]="customer"
       [centers]="centers"
       [stores]="stores"
-      (save)="onSave($event)"
+      (save)="onSave($event, editor)"
       (cancel)="onCancel()">
     </app-customers-form >
   `
@@ -62,18 +62,14 @@ export class CustomersEditComponent implements OnInit {
 
   }
 
-  onSave(updated: Customers) {
-    if (this.customer && this.customer.id && this.customer.id !== 0) {
-      // Edición
-      this.customersService.update(this.customer.id, updated).subscribe(() => {
-        this.router.navigate(['/customers']);
-      });
-    } else {
-      // Creación
-      this.customersService.create(updated).subscribe(() => {
-        this.router.navigate(['/customers']);
-      });
-    }
+  onSave(updated: Customers, editor: CustomersFormComponent) {
+    const request = this.customer?.id
+      ? this.customersService.update(this.customer.id, updated)
+      : this.customersService.create(updated);
+    request.subscribe({
+      next: () => this.router.navigate(['/customers']),
+      error: err => editor.saveFailed(err),
+    });
   }
 
   onCancel(): void {

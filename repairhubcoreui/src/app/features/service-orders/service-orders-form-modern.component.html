@@ -1622,10 +1622,10 @@
           <button type="button" class="btn-close" aria-label="Close" (click)="closeCustomerForm()"></button>
         </div>
         <div class="modal-body">
-          <app-customers-form [customer]="editingCustomer" [centers]="centers()" [stores]="stores()"
+          <app-customers-form #customerEditor [customer]="editingCustomer" [centers]="centers()" [stores]="stores()"
             [role]="userType() === 'employee' ? 'EMPLOYEE' : 'USER'" [isAdminCenter]="isCenterAdmin()"
             [employeeCenterId]="authService.getCurrentEmployee()?.centerId ?? null"
-            [employeeStoreId]="authService.getCurrentEmployee()?.storeId ?? null" (save)="onCustomerSaved($event)"
+            [employeeStoreId]="authService.getCurrentEmployee()?.storeId ?? null" (save)="onCustomerSaved($event, customerEditor)"
             (cancel)="closeCustomerForm()">
           </app-customers-form>
         </div>

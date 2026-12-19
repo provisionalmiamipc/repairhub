@@ -30,6 +30,13 @@
   </div>
   }
 
+  @if (currentStep() !== 2 && (contact.conflicts().email || contact.conflicts().phone)) {
+    <div class="alert alert-warning" role="alert">
+      Another customer already uses these contact details.
+      <button type="button" class="btn btn-link" (click)="currentStep.set(2)">Review contact details</button>
+    </div>
+  }
+
   @if (success()) {
   <div class="success-alert" @fadeInUp>
       <span class="success-icon"><i class="bi bi-check-circle"></i></span>
@@ -229,10 +236,20 @@
             formControlName="email"
             class="form-control"
             placeholder="e.g., john@example.com"
-            [class.is-invalid]="isFieldInvalid('email')"
+            [class.is-invalid]="isFieldInvalid('email') || !!contact.conflicts().email"
             autocomplete="off"
           />
-          @if (isFieldInvalid('email')) {
+          @if (contact.conflicts().email; as match) {
+              <div class="text-danger small" role="alert">
+                Email already belongs to {{ match.firstName }} {{ match.lastName }} ({{ match.customerCode }}).
+              </div>
+            }
+            @if (contact.checking()) {
+              <small role="status">Checking contact details…</small>
+            } @else if (contact.unavailable()) {
+              <small role="status">Contact details will be checked when saving.</small>
+            }
+            @if (isFieldInvalid('email')) {
           <span class="error-text">{{ getFieldError('email') }}</span>
           }
         </div>
@@ -246,10 +263,15 @@
               formControlName="phone"
               class="form-control"
               placeholder="e.g., +1 234 567 8900"
-              [class.is-invalid]="isFieldInvalid('phone')"
+              [class.is-invalid]="isFieldInvalid('phone') || !!contact.conflicts().phone"
               autocomplete="off"
               (input)="uppercaseControlValue('phone', $event)"
             />
+            @if (contact.conflicts().phone; as match) {
+              <div class="text-danger small" role="alert">
+                Phone already belongs to {{ match.firstName }} {{ match.lastName }} ({{ match.customerCode }}).
+              </div>
+            }
             @if (isFieldInvalid('phone')) {
             <span class="error-text">{{ getFieldError('phone') }}</span>
             }
@@ -425,7 +447,7 @@
           <button
             type="submit"
             class="btn-primary"
-            [disabled]="customerForm.invalid || isSaving()"
+            [disabled]="customerForm.invalid || contact.blocked() || isSaving()"
           >
             {{ isSaving() ? 'Saving...' : (isEditMode() ? 'Update' : 'Create Customer') }}
           </button>

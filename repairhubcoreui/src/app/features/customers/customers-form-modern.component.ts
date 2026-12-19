@@ -1,3 +1,4 @@
+import { ContactCheck } from './contact-check';
 import { Component, signal, computed, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -135,11 +136,15 @@ export class CustomersFormModernComponent implements OnInit {
     };
   };
 
+  readonly contact = new ContactCheck();
+
   ngOnInit(): void {
     this.initializeUserType();
     this.initForm();
     this.loadCenters();
     this.checkEditMode();
+    this.contact.watch(this.customerForm, () => this.currentCustomerId() ?? undefined,
+      () => this.currentUserType() === 'employee' ? this.employeeCenterId() : null);
   }
 
   private initializeUserType(): void {
@@ -304,7 +309,7 @@ export class CustomersFormModernComponent implements OnInit {
                (this.customerForm.get('lastName')?.valid ?? false) &&
                (this.customerForm.get('gender')?.valid ?? false);
       case 2:
-        return (this.customerForm.get('email')?.valid ?? false);
+        return !this.contact.blocked() && !!this.customerForm.get('email')?.valid && !!this.customerForm.get('phone')?.valid;
       case 3:
         if (this.isEditMode()) {
           return this.customerForm.valid ?? false;
@@ -339,6 +344,11 @@ export class CustomersFormModernComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.isSaving()) return;
+    if (this.contact.blocked()) {
+      this.currentStep.set(2);
+      return;
+    }
     if (this.customerForm.invalid) {
       this.markFormGroupTouched(this.customerForm);
       return;
@@ -346,7 +356,7 @@ export class CustomersFormModernComponent implements OnInit {
 
     this.formState.update(s => ({ ...s, isSaving: true, error: null }));
 
-    const customerData = this.customerForm.value;
+    const customerData = { ...this.customerForm.value };
     
     // Para EMPLOYEEs: inyectar centerId y storeId automáticamente
     if (this.currentUserType() === 'employee') {
@@ -391,6 +401,12 @@ export class CustomersFormModernComponent implements OnInit {
         }, 1500);
       },
       error: (err) => {
+        if (err.status === 409 && err.error?.conflicts) {
+          this.contact.conflicts.set(err.error.conflicts);
+          this.currentStep.set(2);
+          this.formState.update(s => ({ ...s, isSaving: false, error: null }));
+          return;
+        }
         this.formState.update(s => ({
           ...s,
           isSaving: false,

@@ -418,10 +418,10 @@
         <button type="button" class="btn-close" aria-label="Close" (click)="closeCustomerForm()"></button>
       </div>
       <div class="modal-body">
-        <app-customers-form [customer]="editingCustomer" [centers]="centers()" [stores]="stores()"
+        <app-customers-form #customerEditor [customer]="editingCustomer" [centers]="centers()" [stores]="stores()"
           [role]="userType() === 'employee' ? 'EMPLOYEE' : 'USER'" [isAdminCenter]="isCenterAdmin()"
           [employeeCenterId]="currentEmployee()?.centerId ?? null"
-          [employeeStoreId]="currentEmployee()?.storeId ?? null" (save)="onCustomerSaved($event)"
+          [employeeStoreId]="currentEmployee()?.storeId ?? null" (save)="onCustomerSaved($event, customerEditor)"
           (cancel)="closeCustomerForm()">
         </app-customers-form>
       </div>

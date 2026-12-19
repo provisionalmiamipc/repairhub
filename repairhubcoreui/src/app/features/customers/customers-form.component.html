@@ -185,11 +185,16 @@
                     type="tel"
                     id="phone"
                     formControlName="phone"
-                    [class.is-valid]="phone?.valid && phone?.touched"
-                    [class.is-invalid]="phone?.invalid && phone?.touched"
+                    [class.is-valid]="phone?.valid && phone?.touched && !contact.conflicts().phone"
+                    [class.is-invalid]="(phone?.invalid && phone?.touched) || !!contact.conflicts().phone"
                     placeholder="Enter phone number"
                     autocomplete="off"
                     (input)="uppercaseControlValue('phone', $event)">
+                  @if (contact.conflicts().phone; as match) {
+                    <div class="text-danger small" role="alert">
+                      Phone already belongs to {{ match.firstName }} {{ match.lastName }} ({{ match.customerCode }}).
+                    </div>
+                  }
                   @if (phone?.invalid && phone?.touched) {
                     <div class="invalid-feedback d-block">
                       @if (phone?.errors?.['required']) {
@@ -212,10 +217,20 @@
                     type="email"
                     id="email"
                     formControlName="email"
-                    [class.is-valid]="email?.valid && email?.touched"
-                    [class.is-invalid]="email?.invalid && email?.touched"
+                    [class.is-valid]="email?.valid && email?.touched && !contact.conflicts().email"
+                    [class.is-invalid]="(email?.invalid && email?.touched) || !!contact.conflicts().email"
                     placeholder="Enter email address"
                     autocomplete="off">
+                  @if (contact.conflicts().email; as match) {
+                    <div class="text-danger small" role="alert">
+                      Email already belongs to {{ match.firstName }} {{ match.lastName }} ({{ match.customerCode }}).
+                    </div>
+                  }
+                  @if (contact.checking()) {
+                    <small role="status">Checking contact details…</small>
+                  } @else if (contact.unavailable()) {
+                    <small role="status">Contact details will be checked when saving.</small>
+                  }
                   @if (email?.invalid && email?.touched) {
                     <div class="invalid-feedback d-block">
                       @if (email?.errors?.['required']) {
@@ -441,7 +456,7 @@
           <button
             class="btn btn-primary"
             type="submit"
-            [disabled]="isSubmitting || customerForm.invalid">
+            [disabled]="isSubmitting || customerForm.invalid || contact.blocked()">
             @if (isSubmitting) {
               <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
               Saving...
